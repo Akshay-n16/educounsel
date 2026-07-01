@@ -1,0 +1,173 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id               String           @id @default(cuid())
+  email            String?          @unique
+  name             String?
+  studentProfiles  StudentProfile[]
+  shortlists       Shortlist[]
+  created_at       DateTime         @default(now())
+}
+
+model College {
+  id                         Int              @id @default(autoincrement())
+  name                       String
+  slug                       String           @unique
+  country                    String
+  city                       String
+  state_province             String?
+  type                       String
+  ranking_national           Int?
+  ranking_global             Int?
+  ranking_source             String?
+  established_year           Int?
+  campus_size_acres          Float?
+  total_students             Int?
+  international_students_pct Float?
+  accreditation              String?
+  website_url                String?
+  logo_url                   String?
+  description                String
+  notable_alumni             String[]
+  research_output_score      Float?
+  avg_placement_pct          Float?
+  median_salary_inr          Int?
+  highest_salary_inr         Int?
+  top_recruiters             String[]
+  scholarship_available      Boolean          @default(false)
+  hostel_available           Boolean          @default(true)
+  hostel_fee_annual_inr      Int?
+  data_quality               String           @default("representative")
+  source_links               Json?
+  last_verified_at           DateTime?
+  verification_summary       String?
+  created_at                 DateTime         @default(now())
+  updated_at                 DateTime         @updatedAt
+  courses                    Course[]
+  shortlists                 Shortlist[]
+  outdatedReports            OutdatedReport[]
+  sourceRefs                 CollegeSource[]
+}
+
+model Course {
+  id                            Int       @id @default(autoincrement())
+  college_id                    Int
+  college                       College   @relation(fields: [college_id], references: [id], onDelete: Cascade)
+  name                          String
+  degree_type                   String
+  stream                        String
+  specialization                String?
+  duration_years                Float
+  total_seats                   Int?
+  fees_total_inr                Int?
+  fees_per_year_inr             Int?
+  fees_currency                 String
+  fees_total_usd                Int?
+  application_fee_inr           Int?
+  application_fee_usd           Int?
+  application_deadline_round1   DateTime?
+  application_deadline_round2   DateTime?
+  application_deadline_round3   DateTime?
+  entrance_exams_accepted       String[]
+  min_entrance_score            Json?
+  min_gpa_10th                  Float?
+  min_gpa_12th                  Float?
+  min_bachelors_gpa             Float?
+  work_experience_required_years Int?
+  avg_package_inr               Int?
+  median_package_inr            Int?
+  highest_package_inr           Int?
+  placement_pct                 Float?
+  top_companies_hiring          String[]
+  mode                          String
+  language_of_instruction       String
+  scholarship_details           String?
+  data_quality                  String    @default("representative")
+  source_links                  Json?
+  fee_notes                     String?
+  placement_notes               String?
+  created_at                    DateTime  @default(now())
+  updated_at                    DateTime  @updatedAt
+  shortlists                    Shortlist[]
+  sourceRefs                    CourseSource[]
+
+  @@index([college_id])
+}
+
+model StudentProfile {
+  id                        Int      @id @default(autoincrement())
+  user_id                   String?
+  user                      User?    @relation(fields: [user_id], references: [id], onDelete: SetNull)
+  session_id                String
+  answers                   Json
+  recommended_college_ids   Int[]
+  shortlisted_college_ids   Int[]
+  created_at                DateTime @default(now())
+}
+
+model Shortlist {
+  id          Int      @id @default(autoincrement())
+  user_id     String
+  user        User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  course_id   Int
+  course      Course   @relation(fields: [course_id], references: [id], onDelete: Cascade)
+  college_id  Int
+  college     College  @relation(fields: [college_id], references: [id], onDelete: Cascade)
+  notes       String?
+  created_at  DateTime @default(now())
+
+  @@unique([user_id, course_id])
+}
+
+model OutdatedReport {
+  id          Int      @id @default(autoincrement())
+  college_id  Int
+  college     College  @relation(fields: [college_id], references: [id], onDelete: Cascade)
+  email       String?
+  message     String?
+  created_at  DateTime @default(now())
+}
+
+model SourceRecord {
+  id             Int             @id @default(autoincrement())
+  url            String          @unique
+  label          String
+  publisher      String
+  source_type    String
+  academic_year  String?
+  confidence     Float?
+  field_coverage String[]
+  accessed_at    DateTime
+  notes          String?
+  created_at     DateTime        @default(now())
+  colleges       CollegeSource[]
+  courses        CourseSource[]
+}
+
+model CollegeSource {
+  id          Int          @id @default(autoincrement())
+  college_id  Int
+  source_id   Int
+  fields      String[]
+  college     College      @relation(fields: [college_id], references: [id], onDelete: Cascade)
+  source      SourceRecord @relation(fields: [source_id], references: [id], onDelete: Cascade)
+
+  @@unique([college_id, source_id])
+}
+
+model CourseSource {
+  id          Int          @id @default(autoincrement())
+  course_id   Int
+  source_id   Int
+  fields      String[]
+  course      Course       @relation(fields: [course_id], references: [id], onDelete: Cascade)
+  source      SourceRecord @relation(fields: [source_id], references: [id], onDelete: Cascade)
+
+  @@unique([course_id, source_id])
+}
